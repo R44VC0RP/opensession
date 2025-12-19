@@ -1,0 +1,21 @@
+{
+  "id": "prt_subagent_read_3",
+  "sessionID": "ses_test_subagent_session",
+  "messageID": "msg_subagent_assistant_response",
+  "type": "tool",
+  "callID": "call_subagent_read_3",
+  "tool": "read",
+  "state": {
+    "status": "completed",
+    "input": {
+      "filePath": "src/auth/session.ts"
+    },
+    "output": "import { Result, Ok, Err } from '../types/result';\nimport { Session, SessionData } from '../types/session';\nimport { SessionError } from './errors';\nimport { generateToken } from './utils/token';\n\nexport async function createSession(\n  userId: string,\n  metadata: SessionData\n): Promise<Result<Session, SessionError>> {\n  try {\n    const token = generateToken();\n    const session: Session = {\n      id: crypto.randomUUID(),\n      userId,\n      token,\n      createdAt: new Date(),\n      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),\n      metadata,\n    };\n    await saveSession(session);\n    return Ok(session);\n  } catch (error) {\n    return Err(new SessionError('Failed to create session'));\n  }\n}\n\nexport async function validateSession(\n  token: string\n): Promise<Result<Session, SessionError>> {\n  const session = await findSessionByToken(token);\n  if (!session) {\n    return Err(new SessionError('Invalid session'));\n  }\n  if (session.expiresAt < new Date()) {\n    return Err(new SessionError('Session expired'));\n  }\n  return Ok(session);\n}",
+    "title": "src/auth/session.ts",
+    "metadata": {},
+    "time": {
+      "start": 1700000025000,
+      "end": 1700000025100
+    }
+  }
+}

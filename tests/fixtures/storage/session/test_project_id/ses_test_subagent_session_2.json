@@ -1,0 +1,17 @@
+{
+  "id": "ses_test_subagent_session_2",
+  "version": "1.0.0",
+  "projectID": "test_project_id",
+  "directory": "/test/project",
+  "parentID": "ses_test_parent_session",
+  "title": "Search for patterns (@general subagent)",
+  "time": {
+    "created": 1700000030000,
+    "updated": 1700000050000
+  },
+  "summary": {
+    "additions": 0,
+    "deletions": 0,
+    "files": 0
+  }
+}

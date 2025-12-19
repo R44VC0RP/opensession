@@ -1,0 +1,7 @@
+{
+  "id": "prt_subagent_text_5",
+  "sessionID": "ses_test_subagent_session",
+  "messageID": "msg_subagent_assistant_response",
+  "type": "text",
+  "text": "Let me also check for any middleware or API route handlers to see how errors are handled at the API layer."
+}

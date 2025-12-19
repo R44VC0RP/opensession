@@ -1,0 +1,23 @@
+{
+  "id": "prt_test_edit_tool_1",
+  "sessionID": "ses_test_parent_session",
+  "messageID": "msg_test_assistant_response",
+  "type": "tool",
+  "callID": "call_test_edit_1",
+  "tool": "edit",
+  "state": {
+    "status": "completed",
+    "input": {
+      "filePath": "src/auth/login.ts",
+      "oldString": "  } catch (error) {\n    // Bug: missing error handling\n    return authenticate(username, password);\n  }",
+      "newString": "  } catch (error) {\n    // Fixed: properly wrap network errors in AuthError\n    return Err(new AuthError('Login failed due to network error', { cause: error }));\n  }"
+    },
+    "output": "File edited successfully",
+    "title": "src/auth/login.ts",
+    "metadata": {},
+    "time": {
+      "start": 1700000045000,
+      "end": 1700000045100
+    }
+  }
+}

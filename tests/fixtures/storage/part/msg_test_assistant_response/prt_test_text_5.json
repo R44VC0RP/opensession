@@ -1,0 +1,7 @@
+{
+  "id": "prt_test_text_5",
+  "sessionID": "ses_test_parent_session",
+  "messageID": "msg_test_assistant_response",
+  "type": "text",
+  "text": "The test confirms the issue - there's a test for \"should handle network errors gracefully\" that expects an Err result when network errors occur. Before I fix this, let me use the explore agent to understand how error handling is done across the rest of the codebase so I can follow the same patterns."
+}

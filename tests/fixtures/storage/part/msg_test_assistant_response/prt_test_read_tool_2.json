@@ -1,0 +1,21 @@
+{
+  "id": "prt_test_read_tool_2",
+  "sessionID": "ses_test_parent_session",
+  "messageID": "msg_test_assistant_response",
+  "type": "tool",
+  "callID": "call_test_read_2",
+  "tool": "read",
+  "state": {
+    "status": "completed",
+    "input": {
+      "filePath": "src/auth/__tests__/login.test.ts"
+    },
+    "output": "import { describe, it, expect, vi } from 'vitest';\nimport { login } from '../login';\nimport { isOk, isErr } from '../../types/result';\n\ndescribe('login', () => {\n  it('should return Ok with user on valid credentials', async () => {\n    const result = await login('testuser', 'ValidPass123');\n    expect(isOk(result)).toBe(true);\n  });\n  \n  it('should return Err on invalid credentials', async () => {\n    const result = await login('testuser', 'wrongpassword');\n    expect(isErr(result)).toBe(true);\n  });\n  \n  it('should handle network errors gracefully', async () => {\n    // This test fails due to the bug\n    vi.spyOn(global, 'fetch').mockRejectedValue(new Error('Network error'));\n    const result = await login('testuser', 'ValidPass123');\n    expect(isErr(result)).toBe(true);\n  });\n});",
+    "title": "src/auth/__tests__/login.test.ts",
+    "metadata": {},
+    "time": {
+      "start": 1700000005000,
+      "end": 1700000005100
+    }
+  }
+}

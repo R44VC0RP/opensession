@@ -1,0 +1,21 @@
+{
+  "id": "prt_subagent_read_6",
+  "sessionID": "ses_test_subagent_session",
+  "messageID": "msg_subagent_assistant_response",
+  "type": "tool",
+  "callID": "call_subagent_read_6",
+  "tool": "read",
+  "state": {
+    "status": "completed",
+    "input": {
+      "filePath": "src/types/result.ts"
+    },
+    "output": "export type Result<T, E = Error> = Ok<T> | Err<E>;\n\nexport interface Ok<T> {\n  readonly ok: true;\n  readonly value: T;\n}\n\nexport interface Err<E> {\n  readonly ok: false;\n  readonly error: E;\n}\n\nexport function Ok<T>(value: T): Ok<T> {\n  return { ok: true, value };\n}\n\nexport function Err<E>(error: E): Err<E> {\n  return { ok: false, error };\n}\n\nexport function isOk<T, E>(result: Result<T, E>): result is Ok<T> {\n  return result.ok === true;\n}\n\nexport function isErr<T, E>(result: Result<T, E>): result is Err<E> {\n  return result.ok === false;\n}\n\nexport function unwrap<T, E>(result: Result<T, E>): T {\n  if (isOk(result)) {\n    return result.value;\n  }\n  throw result.error;\n}\n\nexport function unwrapOr<T, E>(result: Result<T, E>, defaultValue: T): T {\n  if (isOk(result)) {\n    return result.value;\n  }\n  return defaultValue;\n}",
+    "title": "src/types/result.ts",
+    "metadata": {},
+    "time": {
+      "start": 1700000028000,
+      "end": 1700000028100
+    }
+  }
+}

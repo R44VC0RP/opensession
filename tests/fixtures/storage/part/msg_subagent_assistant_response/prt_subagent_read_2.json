@@ -1,0 +1,21 @@
+{
+  "id": "prt_subagent_read_2",
+  "sessionID": "ses_test_subagent_session",
+  "messageID": "msg_subagent_assistant_response",
+  "type": "tool",
+  "callID": "call_subagent_read_2",
+  "tool": "read",
+  "state": {
+    "status": "completed",
+    "input": {
+      "filePath": "src/auth/logout.ts"
+    },
+    "output": "import { Result, Ok, Err } from '../types/result';\nimport { Session } from '../types/session';\nimport { AuthError } from './errors';\n\nexport async function logout(\n  sessionId: string\n): Promise<Result<void, AuthError>> {\n  try {\n    const session = await getSession(sessionId);\n    if (!session) {\n      return Err(new AuthError('Session not found'));\n    }\n    await invalidateSession(sessionId);\n    await clearSessionCookies();\n    return Ok(undefined);\n  } catch (error) {\n    return Err(new AuthError('Failed to logout', { cause: error }));\n  }\n}",
+    "title": "src/auth/logout.ts",
+    "metadata": {},
+    "time": {
+      "start": 1700000024000,
+      "end": 1700000024100
+    }
+  }
+}

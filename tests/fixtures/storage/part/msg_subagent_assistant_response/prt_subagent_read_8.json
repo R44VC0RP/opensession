@@ -1,0 +1,21 @@
+{
+  "id": "prt_subagent_read_8",
+  "sessionID": "ses_test_subagent_session",
+  "messageID": "msg_subagent_assistant_response",
+  "type": "tool",
+  "callID": "call_subagent_read_8",
+  "tool": "read",
+  "state": {
+    "status": "completed",
+    "input": {
+      "filePath": "src/middleware/auth.ts"
+    },
+    "output": "import { NextRequest, NextResponse } from 'next/server';\nimport { validateSession } from '../auth/session';\nimport { AuthError, SessionError } from '../auth/errors';\nimport { isErr } from '../types/result';\n\nexport async function authMiddleware(\n  request: NextRequest\n): Promise<NextResponse | null> {\n  const token = request.cookies.get('session_token')?.value;\n  \n  if (!token) {\n    return NextResponse.json(\n      { error: 'Unauthorized', code: 'NO_TOKEN' },\n      { status: 401 }\n    );\n  }\n  \n  try {\n    const result = await validateSession(token);\n    if (isErr(result)) {\n      return NextResponse.json(\n        { error: result.error.message, code: 'INVALID_SESSION' },\n        { status: 401 }\n      );\n    }\n    \n    // Attach user to request headers for downstream handlers\n    const response = NextResponse.next();\n    response.headers.set('x-user-id', result.value.userId);\n    return response;\n  } catch (error) {\n    console.error('Auth middleware error:', error);\n    return NextResponse.json(\n      { error: 'Internal server error' },\n      { status: 500 }\n    );\n  }\n}",
+    "title": "src/middleware/auth.ts",
+    "metadata": {},
+    "time": {
+      "start": 1700000031000,
+      "end": 1700000031100
+    }
+  }
+}

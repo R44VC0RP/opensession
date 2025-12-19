@@ -1,0 +1,21 @@
+{
+  "id": "prt_test_read_tool_1",
+  "sessionID": "ses_test_parent_session",
+  "messageID": "msg_test_assistant_response",
+  "type": "tool",
+  "callID": "call_test_read_1",
+  "tool": "read",
+  "state": {
+    "status": "completed",
+    "input": {
+      "filePath": "src/auth/login.ts"
+    },
+    "output": "import { Result, Ok, Err } from '../types/result';\nimport { User } from '../types/user';\nimport { AuthError } from './errors';\nimport { validateCredentials } from './utils/validate';\n\nexport async function login(\n  username: string,\n  password: string\n): Promise<Result<User, AuthError>> {\n  try {\n    const isValid = await validateCredentials(username, password);\n    if (!isValid) {\n      return Err(new AuthError('Invalid credentials'));\n    }\n    const user = await fetchUser(username);\n    return Ok(user);\n  } catch (error) {\n    // Bug: missing error handling\n    return authenticate(username, password);\n  }\n}",
+    "title": "src/auth/login.ts",
+    "metadata": {},
+    "time": {
+      "start": 1700000004000,
+      "end": 1700000004100
+    }
+  }
+}

@@ -2,10 +2,9 @@ import path from "path";
 import os from "os";
 import fs from "fs/promises";
 
-export const STORAGE_PATH = path.join(
-  os.homedir(),
-  ".local/share/opencode/storage",
-);
+export const STORAGE_PATH =
+  process.env.OPENCODE_STORAGE_PATH ||
+  path.join(os.homedir(), ".local/share/opencode/storage");
 
 export async function scanJson<T>(dir: string): Promise<T[]> {
   const results: T[] = [];

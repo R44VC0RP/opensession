@@ -1,0 +1,22 @@
+{
+  "id": "prt_subagent_grep_1",
+  "sessionID": "ses_test_subagent_session",
+  "messageID": "msg_subagent_assistant_response",
+  "type": "tool",
+  "callID": "call_subagent_grep_1",
+  "tool": "grep",
+  "state": {
+    "status": "completed",
+    "input": {
+      "pattern": "Result<",
+      "include": "*.ts"
+    },
+    "output": "src/types/result.ts:3:export type Result<T, E = Error> = Ok<T> | Err<E>;\nsrc/auth/login.ts:15:  return Result.ok(user);\nsrc/auth/session.ts:22:  return Result.err(new SessionError());\nsrc/utils/api.ts:8:  ): Promise<Result<T, ApiError>> {",
+    "title": "Result<",
+    "metadata": {},
+    "time": {
+      "start": 1700000022000,
+      "end": 1700000022200
+    }
+  }
+}

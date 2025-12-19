@@ -17,7 +17,11 @@
   "scripts": {
     "dev": "next dev -p 3456",
     "build": "next build",
-    "start": "next start -p 3456"
+    "start": "next start -p 3456",
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "test:headed": "playwright test --headed",
+    "test:server": "OPENCODE_STORAGE_PATH=./tests/fixtures/storage next dev -p ${PORT:-9876}"
   },
   "keywords": [
     "opencode",
@@ -41,5 +45,8 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "typescript": "^5.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0"
   }
 }

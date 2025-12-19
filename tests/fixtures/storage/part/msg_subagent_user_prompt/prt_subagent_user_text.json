@@ -1,0 +1,7 @@
+{
+  "id": "prt_subagent_user_text",
+  "sessionID": "ses_test_subagent_session",
+  "messageID": "msg_subagent_user_prompt",
+  "type": "text",
+  "text": "Find all authentication related files and understand the error handling patterns used in the codebase."
+}

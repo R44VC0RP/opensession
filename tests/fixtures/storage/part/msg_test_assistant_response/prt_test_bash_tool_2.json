@@ -1,0 +1,26 @@
+{
+  "id": "prt_test_bash_tool_2",
+  "sessionID": "ses_test_parent_session",
+  "messageID": "msg_test_assistant_response",
+  "type": "tool",
+  "callID": "call_test_bash_2",
+  "tool": "bash",
+  "state": {
+    "status": "completed",
+    "input": {
+      "command": "ls -la src/auth/",
+      "description": "List auth directory"
+    },
+    "output": "total 32\ndrwxr-xr-x  6 user  staff   192 Nov 14 10:00 .\ndrwxr-xr-x  8 user  staff   256 Nov 14 10:00 ..\n-rw-r--r--  1 user  staff   842 Nov 14 10:00 errors.ts\n-rw-r--r--  1 user  staff   512 Nov 14 10:00 login.ts\n-rw-r--r--  1 user  staff   456 Nov 14 10:00 logout.ts\n-rw-r--r--  1 user  staff   789 Nov 14 10:00 session.ts\ndrwxr-xr-x  4 user  staff   128 Nov 14 10:00 utils\ndrwxr-xr-x  3 user  staff    96 Nov 14 10:00 __tests__",
+    "title": "List auth directory",
+    "metadata": {
+      "output": "total 32\ndrwxr-xr-x  6 user  staff   192 Nov 14 10:00 .\ndrwxr-xr-x  8 user  staff   256 Nov 14 10:00 ..\n-rw-r--r--  1 user  staff   842 Nov 14 10:00 errors.ts\n-rw-r--r--  1 user  staff   512 Nov 14 10:00 login.ts\n-rw-r--r--  1 user  staff   456 Nov 14 10:00 logout.ts\n-rw-r--r--  1 user  staff   789 Nov 14 10:00 session.ts\ndrwxr-xr-x  4 user  staff   128 Nov 14 10:00 utils\ndrwxr-xr-x  3 user  staff    96 Nov 14 10:00 __tests__",
+      "exit": 0,
+      "description": "List auth directory"
+    },
+    "time": {
+      "start": 1700000003000,
+      "end": 1700000003100
+    }
+  }
+}

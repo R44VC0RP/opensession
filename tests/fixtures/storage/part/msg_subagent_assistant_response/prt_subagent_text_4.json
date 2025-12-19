@@ -1,0 +1,7 @@
+{
+  "id": "prt_subagent_text_4",
+  "sessionID": "ses_test_subagent_session",
+  "messageID": "msg_subagent_assistant_response",
+  "type": "text",
+  "text": "Now let me examine the error types and Result type implementation to fully understand the error handling patterns."
+}

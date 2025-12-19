@@ -1,6 +1,6 @@
 "use client";
 
-import { useQueryState, parseAsString, parseAsBoolean } from "nuqs";
+import { useQueryState, useQueryStates, parseAsString, parseAsBoolean } from "nuqs";
 import { useEffect, useState, useCallback, useRef } from "react";
 
 interface Project {
@@ -13,6 +13,7 @@ interface Project {
 interface Session {
   id: string;
   projectID: string;
+  parentID?: string;
   title: string;
   directory?: string;
   time?: { created?: number; updated?: number };
@@ -23,6 +24,7 @@ interface Part {
   type: string;
   text?: string;
   tool?: string;
+  sessionID?: string;
   state?: {
     status?: string;
     input?: any;
@@ -73,19 +75,38 @@ function getProjectName(p: Project) {
 
 export default function Home() {
   const [projectId, setProjectId] = useQueryState("project", parseAsString);
-  const [sessionId, setSessionId] = useQueryState("session", parseAsString);
   const [search, setSearch] = useQueryState("q", parseAsString);
-  const [hideSubagents, setHideSubagents] = useQueryState(
+  // Hide subagents mode: "none" | "list" | "messages" | "both"
+  const [hideSubagentsMode, setHideSubagentsMode] = useQueryState(
     "hideSubagents",
-    parseAsBoolean.withDefault(false),
+    parseAsString.withDefault("none"),
   );
+  
+  // Computed values for easier usage
+  const hideSubagentsInList = hideSubagentsMode === "list" || hideSubagentsMode === "both";
+  const hideSubagentsInMessages = hideSubagentsMode === "messages" || hideSubagentsMode === "both";
+  
+  // Use useQueryStates for navigation params to ensure atomic updates
+  const [navState, setNavState] = useQueryStates({
+    session: parseAsString,
+    part: parseAsString,
+    returnPart: parseAsString,
+  });
+  
+  // Destructure for easier access (maintaining backwards compatibility)
+  const sessionId = navState.session;
+  const jumpedPartId = navState.part;
+  const returnPartId = navState.returnPart;
 
   const [projects, setProjects] = useState<Project[]>([]);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [messages, setMessages] = useState<{ msg: Message; parts: Part[] }[]>(
     [],
   );
+  // Track which session the current messages belong to
+  const messagesSessionRef = useRef<string | null>(null);
   const [currentSession, setCurrentSession] = useState<Session | null>(null);
+  const [sessionPath, setSessionPath] = useState<Session[]>([]);
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [projectsWidth, setProjectsWidth] = useState(200);
@@ -97,6 +118,7 @@ export default function Home() {
     startX: number;
     startW: number;
   } | null>(null);
+  const prevSessionIdRef = useRef<string | null>(null);
 
   // Load widths from localStorage on mount
   useEffect(() => {
@@ -128,32 +150,147 @@ export default function Home() {
   useEffect(() => {
     if (!sessionId) {
       setMessages([]);
+      messagesSessionRef.current = null;
       setCurrentSession(null);
+      setSessionPath([]);
       return;
     }
+    
+    // Clear messages immediately when session changes to prevent stale data
+    setMessages([]);
+    messagesSessionRef.current = null;
+    
     fetch(`/api/sessions/${sessionId}`)
-      .then((r) => r.json())
-      .then((d) => {
+      .then((r) => {
+        if (!r.ok) throw new Error(`Failed to fetch session: ${r.status}`);
+        return r.json();
+      })
+      .then(async (d) => {
         if (d.session) {
           setCurrentSession(d.session);
           if (!projectId && d.session.projectID) {
             setProjectId(d.session.projectID);
           }
+          
+          // Build hierarchy path (with loop protection)
+          const path: Session[] = [];
+          const visited = new Set<string>();
+          let curr = d.session;
+          while (curr.parentID && !visited.has(curr.parentID)) {
+            visited.add(curr.parentID);
+            const res = await fetch(`/api/sessions/${curr.parentID}`);
+            if (!res.ok) break;
+            const data = await res.json();
+            if (data.session) {
+              path.unshift(data.session);
+              curr = data.session;
+            } else {
+              break;
+            }
+          }
+          setSessionPath(path);
         }
-      });
+      })
+      .catch((err) => console.error("Error fetching session:", err));
+      
     fetch(`/api/sessions/${sessionId}/messages`)
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error(`Failed to fetch messages: ${r.status}`);
+        return r.json();
+      })
       .then(async (d) => {
         const msgs = await Promise.all(
           (d.messages || []).map(async (msg: Message) => {
             const partsRes = await fetch(`/api/messages/${msg.id}/parts`);
+            if (!partsRes.ok) return { msg, parts: [] };
             const partsData = await partsRes.json();
             return { msg, parts: partsData.parts || [] };
           }),
         );
+        // Only update messages if we're still on the same session
+        // (handles race condition if user navigates away before fetch completes)
+        messagesSessionRef.current = sessionId;
         setMessages(msgs);
-      });
+      })
+      .catch((err) => console.error("Error fetching messages:", err));
   }, [sessionId, projectId, setProjectId]);
+
+  // Handle scroll to part (separate effect to avoid refetching on jumpedPartId change)
+  useEffect(() => {
+    if (!messages.length) return;
+    
+    // Ensure messages belong to the current session before processing scroll
+    // This prevents race conditions where the scroll effect runs with stale messages
+    if (messagesSessionRef.current !== sessionId) {
+      return;
+    }
+    
+    const sessionChanged = prevSessionIdRef.current !== sessionId;
+    prevSessionIdRef.current = sessionId;
+    
+    const scrollToTarget = () => {
+      const container = document.querySelector(".messages-container");
+      if (!container) return false;
+
+      // If we have a returnPartId, try to scroll to it (for back navigation)
+      // The part must exist in the current session for this to work
+      if (returnPartId) {
+        // Check if the returnPartId element exists AND belongs to the current messages
+        const isInCurrentMessages = messages.some(({ parts }) => 
+          parts.some(p => p.id === returnPartId)
+        );
+        const el = isInCurrentMessages ? document.getElementById(`part-${returnPartId}`) : null;
+        
+        if (el && isInCurrentMessages) {
+          // Element found in current session - this is a back navigation to parent session
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          el.classList.add("highlighted-part");
+          setTimeout(() => el.classList.remove("highlighted-part"), 2000);
+          // Clear the returnPartId after successfully scrolling to it
+          setNavState({ returnPart: null });
+          return true;
+        }
+        // If returnPartId element not found in current session, it means we're navigating 
+        // to a child session where this part doesn't exist - scroll to top
+        container.scrollTo({ top: 0, behavior: "smooth" });
+        return true;
+      } else if (jumpedPartId) {
+        // Direct jump to a specific part (from search etc)
+        const el = document.getElementById(`part-${jumpedPartId}`);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          el.classList.add("highlighted-part");
+          setTimeout(() => el.classList.remove("highlighted-part"), 2000);
+          return true;
+        }
+        return false; // Element not found yet, retry
+      } else if (sessionChanged) {
+        // Session changed with no target part - scroll to top
+        container.scrollTo({ top: 0, behavior: "smooth" });
+        return true;
+      } else {
+        // No session change, no target - do nothing
+        return true;
+      }
+    };
+
+    // Try immediately, then retry with increasing delays if element not found
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+    if (!scrollToTarget()) {
+      const retryDelays = [50, 150, 300];
+      let attempt = 0;
+      const retry = () => {
+        if (attempt < retryDelays.length && !scrollToTarget()) {
+          timeoutId = setTimeout(retry, retryDelays[attempt++]);
+        }
+      };
+      retry();
+    }
+    
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId);
+    };
+  }, [messages, jumpedPartId, returnPartId, sessionId, setNavState]);
 
   // Search
   useEffect(() => {
@@ -227,16 +364,23 @@ export default function Home() {
     setSearch(null);
     if (r.type === "project" && r.project) {
       setProjectId(r.project.id);
-      setSessionId(null);
+      setNavState({ session: null, part: null });
     } else if (r.type === "session" && r.session) {
       setProjectId(r.session.projectID);
-      setSessionId(r.session.id);
+      setNavState({ session: r.session.id, part: null });
+      // Scroll to top will be handled by the useEffect on sessionId change
     } else if (r.type === "content" && r.sessionId) {
-      const res = await fetch(`/api/sessions/${r.sessionId}`);
-      const data = await res.json();
-      if (data.session) {
-        setProjectId(data.session.projectID);
-        setSessionId(r.sessionId);
+      try {
+        const res = await fetch(`/api/sessions/${r.sessionId}`);
+        if (!res.ok) throw new Error(`Failed to fetch session: ${res.status}`);
+        const data = await res.json();
+        if (data.session) {
+          setProjectId(data.session.projectID);
+          setNavState({ session: r.sessionId, part: null });
+          // Scroll to top will be handled by the useEffect on sessionId change
+        }
+      } catch (err) {
+        console.error("Error fetching session for search result:", err);
       }
     }
   };
@@ -252,25 +396,6 @@ export default function Home() {
       .map((part, i) =>
         regex.test(part) ? <mark key={i}>{part}</mark> : part,
       );
-  };
-
-  // Filter parts based on subagent toggle
-  const filterPart = (p: Part): boolean => {
-    if (p.type === "snapshot" || p.type === "patch" || p.type === "step-finish")
-      return false;
-    if (p.type === "text" && !p.text) return false;
-    if (p.tool === "todoread") return false;
-    if (
-      p.type === "tool" &&
-      (p.state?.status === "pending" || p.state?.status === "running")
-    )
-      return false;
-    return true;
-  };
-
-  // Check if a part is a subagent task
-  const isSubagentTask = (p: Part): boolean => {
-    return p.tool === "task" && !!p.state?.input?.subagent_type;
   };
 
   return (
@@ -330,12 +455,17 @@ export default function Home() {
           )}
         </div>
         <label className="filter-toggle">
-          <input
-            type="checkbox"
-            checked={hideSubagents}
-            onChange={(e) => setHideSubagents(e.target.checked)}
-          />
-          <span>Hide subagents</span>
+          <span>Hide subagents:</span>
+          <select
+            value={hideSubagentsMode}
+            onChange={(e) => setHideSubagentsMode(e.target.value || null)}
+            className="filter-select"
+          >
+            <option value="none">None</option>
+            <option value="list">In session list</option>
+            <option value="messages">In messages</option>
+            <option value="both">Both</option>
+          </select>
         </label>
       </header>
 
@@ -345,19 +475,19 @@ export default function Home() {
             <h1>Projects</h1>
           </div>
           <div className="sidebar-list">
-            {projects.map((p) => (
-              <div
-                key={p.id}
-                className={`sidebar-item ${projectId === p.id ? "active" : ""}`}
-                onClick={() => {
-                  setProjectId(p.id);
-                  setSessionId(null);
-                }}
-              >
-                <div className="item-title">{getProjectName(p)}</div>
-                <div className="item-meta">{p.worktree}</div>
-              </div>
-            ))}
+              {projects.map((p) => (
+                <div
+                  key={p.id}
+                  className={`sidebar-item ${projectId === p.id ? "active" : ""}`}
+                  onClick={() => {
+                    setProjectId(p.id);
+                    setNavState({ session: null, part: null });
+                  }}
+                >
+                  <div className="item-title">{getProjectName(p)}</div>
+                  <div className="item-meta">{p.worktree}</div>
+                </div>
+              ))}
           </div>
         </aside>
 
@@ -376,14 +506,28 @@ export default function Home() {
             ) : sessions.length === 0 ? (
               <div className="empty-state">No sessions</div>
             ) : (
-              sessions.map((s) => (
+              sessions
+                .filter((s) => !hideSubagentsInList || !s.parentID)
+                .map((s) => (
                 <div
                   key={s.id}
-                  className={`sidebar-item ${sessionId === s.id ? "active" : ""}`}
-                  onClick={() => setSessionId(s.id)}
+                  className={`sidebar-item ${sessionId === s.id ? "active" : ""} ${s.parentID ? "subagent-session" : ""}`}
+                  onClick={() => {
+                    setNavState({ session: s.id, part: null });
+                  }}
                 >
                   <div className="item-title">{s.title}</div>
                   <div className="item-meta">
+                    {s.parentID && (() => {
+                      // Extract subagent type from title like "Task: Description (@explore subagent)"
+                      const typeMatch = s.title.match(/@(\w+)\s+subagent\)$/i);
+                      const subagentType = typeMatch ? typeMatch[1] : null;
+                      return (
+                        <span className={`subagent-badge ${subagentType ? `subagent-${subagentType}` : ''}`}>
+                          {subagentType ? subagentType.toUpperCase() : 'SUBAGENT'}
+                        </span>
+                      );
+                    })()}
                     {formatRelativeTime(s.time?.updated)}
                   </div>
                 </div>
@@ -406,7 +550,44 @@ export default function Home() {
           ) : (
             <>
               <header className="main-header">
-                <h2>{currentSession.title}</h2>
+                <div className="header-title-row">
+                  {currentSession.parentID && (
+                    <button
+                      className="back-to-parent"
+                      onClick={() => {
+                        setNavState({ session: currentSession.parentID! });
+                      }}
+                      title={sessionPath.length > 0 ? `Back to: ${sessionPath[sessionPath.length - 1].title}` : "Back to parent session"}
+                    >
+                      <svg viewBox="0 0 24 24" width="16" height="16">
+                        <path
+                          fill="currentColor"
+                          d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"
+                        />
+                      </svg>
+                      Back
+                    </button>
+                  )}
+                  <h2 title={currentSession.title}>{currentSession.title}</h2>
+                </div>
+                {sessionPath.length > 0 && (
+                  <div className="breadcrumb">
+                    {sessionPath.map((s, i) => (
+                      <span key={s.id} className="breadcrumb-segment">
+                        <span
+                          className="breadcrumb-item linkable"
+                          onClick={() => setNavState({ session: s.id })}
+                        >
+                          {s.title}
+                        </span>
+                        <span className="breadcrumb-separator">/</span>
+                      </span>
+                    ))}
+                    <span className="breadcrumb-current">
+                      {currentSession.title}
+                    </span>
+                  </div>
+                )}
                 <div className="header-meta">
                   {currentSession.directory && (
                     <span>{currentSession.directory}</span>
@@ -420,19 +601,24 @@ export default function Home() {
               </header>
               <div className="messages-container">
                 <div className="parts">
-                  {messages.flatMap(({ msg, parts }) =>
-                    parts
-                      .filter(filterPart)
-                      .filter((p) => !hideSubagents || !isSubagentTask(p))
-                      .map((part, i) => (
-                        <PartRow
-                          key={`${msg.id}-${i}`}
-                          part={part}
-                          message={msg}
-                          hideSubagents={hideSubagents}
-                        />
-                      )),
-                  )}
+                  {messages.flatMap(({ msg, parts }) => (
+                    <MessageGroup
+                      key={msg.id}
+                      msg={msg}
+                      parts={parts}
+                      hideSubagents={hideSubagentsInMessages}
+                      onSessionSelect={(sid, returnToPartId) => {
+                        // Use setNavState to atomically update all navigation params
+                        setNavState({
+                          session: sid,
+                          // Clear jumped part ID since we're jumping to a new session
+                          part: null,
+                          // Store the part ID to return to when clicking Back
+                          returnPart: returnToPartId || null,
+                        });
+                      }}
+                    />
+                  ))}
                 </div>
               </div>
             </>
@@ -443,23 +629,88 @@ export default function Home() {
   );
 }
 
+function MessageGroup({
+  msg,
+  parts,
+  hideSubagents,
+  onSessionSelect,
+}: {
+  msg: Message;
+  parts: Part[];
+  hideSubagents: boolean;
+  onSessionSelect?: (sessionId: string, partId?: string) => void;
+}) {
+  // Filter parts based on subagent toggle
+  const filterPart = (p: Part): boolean => {
+    if (p.type === "snapshot" || p.type === "patch" || p.type === "step-finish")
+      return false;
+    if (p.type === "text" && !p.text) return false;
+    if (p.tool === "todoread") return false;
+    if (
+      p.type === "tool" &&
+      (p.state?.status === "pending" || p.state?.status === "running")
+    )
+      return false;
+    return true;
+  };
+
+  // Check if a part is a subagent task
+  const isSubagentTask = (p: Part): boolean => {
+    return (
+      p.tool === "task" &&
+      !!(p.state?.input as Record<string, unknown>)?.subagent_type
+    );
+  };
+
+  const filteredParts = parts
+    .filter(filterPart)
+    .filter((p) => !hideSubagents || !isSubagentTask(p));
+
+  return (
+    <div className="message-group">
+      <div className="message-header">
+        <div className="message-meta">
+          <span className="message-id">{msg.id}</span>
+        </div>
+      </div>
+
+      {filteredParts.map((part, i) => (
+        <PartRow
+          key={`${msg.id}-${i}`}
+          part={part}
+          message={msg}
+          hideSubagents={hideSubagents}
+          onSessionSelect={onSessionSelect}
+        />
+      ))}
+    </div>
+  );
+}
+
 function PartRow({
   part,
   message,
   hideSubagents,
   depth = 0,
+  onSessionSelect,
 }: {
   part: Part;
   message: Message;
   hideSubagents: boolean;
   depth?: number;
+  onSessionSelect?: (sessionId: string, partId?: string) => void;
 }) {
   const isUser = message.role === "user";
   const [expanded, setExpanded] = useState(false);
+  const [currentSessionId] = useQueryState("session", parseAsString);
 
   if (part.type === "text") {
     return (
-      <div className="part-row" style={{ marginLeft: depth * 24 }}>
+      <div
+        id={`part-${part.id}`}
+        className="part-row"
+        style={{ marginLeft: depth * 24 }}
+      >
         <div className="part-decoration">
           <div className="part-icon">{isUser ? "U" : "A"}</div>
         </div>
@@ -474,7 +725,11 @@ function PartRow({
 
   if (part.type === "step-start") {
     return (
-      <div className="part-row" style={{ marginLeft: depth * 24 }}>
+      <div
+        id={`part-${part.id}`}
+        className="part-row"
+        style={{ marginLeft: depth * 24 }}
+      >
         <div className="part-decoration">
           <div className="part-icon">M</div>
         </div>
@@ -504,9 +759,32 @@ function PartRow({
       const summary = part.state?.metadata?.summary || [];
       const hasSubContent = summary.length > 0;
 
+      const inputSessionID = (part.state?.input as any)?.sessionID;
+      const metadataSessionID = (part.state?.metadata as any)?.sessionId;
+      let sessionID = inputSessionID || metadataSessionID;
+
+      if (!sessionID && output) {
+        // Try to find session_id in the output, prioritizing the <task_metadata> block
+        const metadataMatch = output.match(
+          /<task_metadata>[\s\S]*?session_id:\s*(ses_[a-zA-Z0-9]+)[\s\S]*?<\/task_metadata>/,
+        );
+        if (metadataMatch) {
+          sessionID = metadataMatch[1];
+        } else {
+          const generalMatch = output.match(/session_id:\s*(ses_[a-zA-Z0-9]+)/);
+          if (generalMatch) {
+            sessionID = generalMatch[1];
+          }
+        }
+      }
+
+      const showJumpButton = sessionID && sessionID !== currentSessionId;
+
       return (
         <div
+          id={`part-${part.id}`}
           className="part-row subagent-row"
+          data-tool={part.tool}
           style={{ marginLeft: depth * 24 }}
         >
           <div className="part-decoration">
@@ -546,6 +824,7 @@ function PartRow({
                       message={message}
                       hideSubagents={hideSubagents}
                       depth={depth + 1}
+                      onSessionSelect={onSessionSelect}
                     />
                   ))}
                 {output && (
@@ -564,12 +843,28 @@ function PartRow({
               </div>
             )}
             {!expanded && output && (
-              <details>
-                <summary>Show output</summary>
-                <div className="tool-code">
-                  <pre>{output.slice(0, 5000)}</pre>
-                </div>
-              </details>
+              <div className="subagent-footer">
+                <details>
+                  <summary>Show output</summary>
+                  <div className="tool-code">
+                    <pre>{output.slice(0, 5000)}</pre>
+                  </div>
+                </details>
+                {showJumpButton && onSessionSelect && (
+                  <div className="jump-link">
+                    <button
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        // Pass part.id as the return target so Back button can scroll here
+                        onSessionSelect(sessionID, part.id);
+                      }}
+                    >
+                      Jump to session →
+                    </button>
+                  </div>
+                )}
+              </div>
             )}
           </div>
         </div>
@@ -578,7 +873,12 @@ function PartRow({
 
     if (part.tool === "todowrite" && input.todos) {
       return (
-        <div className="part-row" style={{ marginLeft: depth * 24 }}>
+        <div
+          id={`part-${part.id}`}
+          className="part-row"
+          data-tool={part.tool}
+          style={{ marginLeft: depth * 24 }}
+        >
           <div className="part-decoration">
             <div className="part-icon">T</div>
           </div>
@@ -601,7 +901,12 @@ function PartRow({
 
     if (part.tool === "bash") {
       return (
-        <div className="part-row" style={{ marginLeft: depth * 24 }}>
+        <div
+          id={`part-${part.id}`}
+          className="part-row"
+          data-tool={part.tool}
+          style={{ marginLeft: depth * 24 }}
+        >
           <div className="part-decoration">
             <div className="part-icon">$</div>
           </div>
@@ -628,7 +933,12 @@ function PartRow({
     }
 
     return (
-      <div className="part-row" style={{ marginLeft: depth * 24 }}>
+      <div
+        id={`part-${part.id}`}
+        className="part-row"
+        data-tool={part.tool}
+        style={{ marginLeft: depth * 24 }}
+      >
         <div className="part-decoration">
           <div className="part-icon">T</div>
         </div>

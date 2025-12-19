@@ -1,0 +1,26 @@
+{
+  "id": "prt_test_bash_tool_4",
+  "sessionID": "ses_test_parent_session",
+  "messageID": "msg_test_assistant_response",
+  "type": "tool",
+  "callID": "call_test_bash_4",
+  "tool": "bash",
+  "state": {
+    "status": "completed",
+    "input": {
+      "command": "npm run test",
+      "description": "Run all tests"
+    },
+    "output": " ✓ src/auth/__tests__/login.test.ts (4 tests) 245ms\n ✓ src/auth/__tests__/logout.test.ts (3 tests) 189ms\n ✓ src/auth/__tests__/session.test.ts (5 tests) 312ms\n ✓ src/auth/__tests__/validate.test.ts (6 tests) 156ms\n ✓ src/types/__tests__/result.test.ts (8 tests) 98ms\n\n Test Files  5 passed (5)\n      Tests  26 passed (26)\n   Start at  10:00:52\n   Duration  3.45s",
+    "title": "Run all tests",
+    "metadata": {
+      "output": " ✓ src/auth/__tests__/login.test.ts (4 tests) 245ms\n ✓ src/auth/__tests__/logout.test.ts (3 tests) 189ms\n ✓ src/auth/__tests__/session.test.ts (5 tests) 312ms\n ✓ src/auth/__tests__/validate.test.ts (6 tests) 156ms\n ✓ src/types/__tests__/result.test.ts (8 tests) 98ms\n\n Test Files  5 passed (5)\n      Tests  26 passed (26)\n   Start at  10:00:52\n   Duration  3.45s",
+      "exit": 0,
+      "description": "Run all tests"
+    },
+    "time": {
+      "start": 1700000052000,
+      "end": 1700000055450
+    }
+  }
+}

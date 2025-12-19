@@ -1,0 +1,22 @@
+{
+  "id": "prt_subagent_grep_2",
+  "sessionID": "ses_test_subagent_session",
+  "messageID": "msg_subagent_assistant_response",
+  "type": "tool",
+  "callID": "call_subagent_grep_2",
+  "tool": "grep",
+  "state": {
+    "status": "completed",
+    "input": {
+      "pattern": "catch.*AuthError",
+      "include": "*.ts"
+    },
+    "output": "src/routes/auth.ts:25:  } catch (error) {\nsrc/middleware/auth.ts:18:  } catch (error) {\nsrc/api/login.ts:32:    if (error instanceof AuthError) {",
+    "title": "catch.*AuthError",
+    "metadata": {},
+    "time": {
+      "start": 1700000030000,
+      "end": 1700000030200
+    }
+  }
+}

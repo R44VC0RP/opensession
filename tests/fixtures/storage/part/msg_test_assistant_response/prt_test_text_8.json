@@ -1,0 +1,7 @@
+{
+  "id": "prt_test_text_8",
+  "sessionID": "ses_test_parent_session",
+  "messageID": "msg_test_assistant_response",
+  "type": "text",
+  "text": "All tests are now passing, including the previously failing \"should handle network errors gracefully\" test.\n\nLet me also run the full test suite to make sure I haven't broken anything else."
+}

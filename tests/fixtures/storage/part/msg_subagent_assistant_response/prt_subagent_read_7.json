@@ -1,0 +1,21 @@
+{
+  "id": "prt_subagent_read_7",
+  "sessionID": "ses_test_subagent_session",
+  "messageID": "msg_subagent_assistant_response",
+  "type": "tool",
+  "callID": "call_subagent_read_7",
+  "tool": "read",
+  "state": {
+    "status": "completed",
+    "input": {
+      "filePath": "src/auth/errors.ts"
+    },
+    "output": "export class AuthError extends Error {\n  constructor(\n    message: string,\n    options?: ErrorOptions\n  ) {\n    super(message, options);\n    this.name = 'AuthError';\n  }\n}\n\nexport class SessionError extends Error {\n  constructor(\n    message: string,\n    options?: ErrorOptions\n  ) {\n    super(message, options);\n    this.name = 'SessionError';\n  }\n}\n\nexport class TokenError extends Error {\n  constructor(\n    message: string,\n    options?: ErrorOptions\n  ) {\n    super(message, options);\n    this.name = 'TokenError';\n  }\n}\n\nexport class ValidationError extends Error {\n  readonly field: string;\n  \n  constructor(\n    message: string,\n    field: string,\n    options?: ErrorOptions\n  ) {\n    super(message, options);\n    this.name = 'ValidationError';\n    this.field = field;\n  }\n}",
+    "title": "src/auth/errors.ts",
+    "metadata": {},
+    "time": {
+      "start": 1700000029000,
+      "end": 1700000029100
+    }
+  }
+}

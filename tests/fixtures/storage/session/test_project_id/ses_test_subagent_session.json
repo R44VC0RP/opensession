@@ -1,0 +1,17 @@
+{
+  "id": "ses_test_subagent_session",
+  "version": "1.0.0",
+  "projectID": "test_project_id",
+  "directory": "/test/project",
+  "parentID": "ses_test_parent_session",
+  "title": "Explore codebase (@explore subagent)",
+  "time": {
+    "created": 1700000020000,
+    "updated": 1700000040000
+  },
+  "summary": {
+    "additions": 0,
+    "deletions": 0,
+    "files": 0
+  }
+}

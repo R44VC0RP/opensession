@@ -1,0 +1,7 @@
+{
+  "id": "prt_test_step_start",
+  "sessionID": "ses_test_parent_session",
+  "messageID": "msg_test_assistant_response",
+  "type": "step-start",
+  "snapshot": "abc123def456"
+}

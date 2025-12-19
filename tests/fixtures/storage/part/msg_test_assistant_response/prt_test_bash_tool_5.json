@@ -1,0 +1,26 @@
+{
+  "id": "prt_test_bash_tool_5",
+  "sessionID": "ses_test_parent_session",
+  "messageID": "msg_test_assistant_response",
+  "type": "tool",
+  "callID": "call_test_bash_5",
+  "tool": "bash",
+  "state": {
+    "status": "completed",
+    "input": {
+      "command": "npm run build",
+      "description": "Build project"
+    },
+    "output": "> project@1.0.0 build\n> tsc\n\nCompilation successful.",
+    "title": "Build project",
+    "metadata": {
+      "output": "> project@1.0.0 build\n> tsc\n\nCompilation successful.",
+      "exit": 0,
+      "description": "Build project"
+    },
+    "time": {
+      "start": 1700000056000,
+      "end": 1700000058500
+    }
+  }
+}

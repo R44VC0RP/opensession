@@ -1,0 +1,26 @@
+{
+  "id": "prt_test_bash_tool",
+  "sessionID": "ses_test_parent_session",
+  "messageID": "msg_test_assistant_response",
+  "type": "tool",
+  "callID": "call_test_bash_1",
+  "tool": "bash",
+  "state": {
+    "status": "completed",
+    "input": {
+      "command": "ls -la src/",
+      "description": "List source directory"
+    },
+    "output": "total 48\ndrwxr-xr-x  8 user  staff   256 Nov 14 10:00 .\ndrwxr-xr-x 12 user  staff   384 Nov 14 10:00 ..\ndrwxr-xr-x  6 user  staff   192 Nov 14 10:00 auth\ndrwxr-xr-x  4 user  staff   128 Nov 14 10:00 api\ndrwxr-xr-x  3 user  staff    96 Nov 14 10:00 components\ndrwxr-xr-x  5 user  staff   160 Nov 14 10:00 middleware\ndrwxr-xr-x  4 user  staff   128 Nov 14 10:00 types\ndrwxr-xr-x  3 user  staff    96 Nov 14 10:00 utils",
+    "title": "List source directory",
+    "metadata": {
+      "output": "total 48\ndrwxr-xr-x  8 user  staff   256 Nov 14 10:00 .\ndrwxr-xr-x 12 user  staff   384 Nov 14 10:00 ..\ndrwxr-xr-x  6 user  staff   192 Nov 14 10:00 auth\ndrwxr-xr-x  4 user  staff   128 Nov 14 10:00 api\ndrwxr-xr-x  3 user  staff    96 Nov 14 10:00 components\ndrwxr-xr-x  5 user  staff   160 Nov 14 10:00 middleware\ndrwxr-xr-x  4 user  staff   128 Nov 14 10:00 types\ndrwxr-xr-x  3 user  staff    96 Nov 14 10:00 utils",
+      "exit": 0,
+      "description": "List source directory"
+    },
+    "time": {
+      "start": 1700000002000,
+      "end": 1700000002100
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "ses_test_parent_session",
+  "version": "1.0.0",
+  "projectID": "test_project_id",
+  "directory": "/test/project",
+  "title": "Test Session with Subagent",
+  "time": {
+    "created": 1700000000000,
+    "updated": 1700000060000
+  },
+  "summary": {
+    "additions": 10,
+    "deletions": 2,
+    "files": 1
+  }
+}

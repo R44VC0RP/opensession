@@ -1,0 +1,13 @@
+{
+  "id": "msg_subagent_user_prompt",
+  "sessionID": "ses_test_subagent_session",
+  "role": "user",
+  "time": {
+    "created": 1700000020000
+  },
+  "agent": "explore",
+  "model": {
+    "providerID": "anthropic",
+    "modelID": "claude-sonnet-4-20250514"
+  }
+}

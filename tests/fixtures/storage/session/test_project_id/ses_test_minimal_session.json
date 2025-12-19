@@ -1,0 +1,16 @@
+{
+  "id": "ses_test_minimal_session",
+  "version": "1.0.0",
+  "projectID": "test_project_id",
+  "directory": "/test/project",
+  "title": "Minimal Test Session",
+  "time": {
+    "created": 1700000100000,
+    "updated": 1700000120000
+  },
+  "summary": {
+    "additions": 0,
+    "deletions": 0,
+    "files": 0
+  }
+}

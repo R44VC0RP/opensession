@@ -1,0 +1,9 @@
+{
+  "id": "test_project_id",
+  "worktree": "/test/project",
+  "vcs": "git",
+  "time": {
+    "created": 1700000000000,
+    "updated": 1700000100000
+  }
+}

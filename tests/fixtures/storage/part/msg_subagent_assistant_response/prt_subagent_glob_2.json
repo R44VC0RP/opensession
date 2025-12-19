@@ -1,0 +1,21 @@
+{
+  "id": "prt_subagent_glob_2",
+  "sessionID": "ses_test_subagent_session",
+  "messageID": "msg_subagent_assistant_response",
+  "type": "tool",
+  "callID": "call_subagent_glob_2",
+  "tool": "glob",
+  "state": {
+    "status": "completed",
+    "input": {
+      "pattern": "**/*.test.ts"
+    },
+    "output": "src/auth/__tests__/login.test.ts\nsrc/auth/__tests__/session.test.ts\nsrc/auth/__tests__/validate.test.ts\nsrc/types/__tests__/result.test.ts",
+    "title": "**/*.test.ts",
+    "metadata": {},
+    "time": {
+      "start": 1700000033000,
+      "end": 1700000033100
+    }
+  }
+}

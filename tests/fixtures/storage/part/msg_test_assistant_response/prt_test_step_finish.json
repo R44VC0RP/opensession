@@ -1,0 +1,18 @@
+{
+  "id": "prt_test_step_finish",
+  "sessionID": "ses_test_parent_session",
+  "messageID": "msg_test_assistant_response",
+  "type": "step-finish",
+  "reason": "end_turn",
+  "snapshot": "abc123def456",
+  "cost": 0.0125,
+  "tokens": {
+    "input": 5000,
+    "output": 1500,
+    "reasoning": 0,
+    "cache": {
+      "read": 0,
+      "write": 0
+    }
+  }
+}

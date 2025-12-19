@@ -1,0 +1,26 @@
+{
+  "id": "prt_test_bash_tool_3",
+  "sessionID": "ses_test_parent_session",
+  "messageID": "msg_test_assistant_response",
+  "type": "tool",
+  "callID": "call_test_bash_3",
+  "tool": "bash",
+  "state": {
+    "status": "completed",
+    "input": {
+      "command": "npm run test -- --filter=login",
+      "description": "Run login tests"
+    },
+    "output": " ✓ src/auth/__tests__/login.test.ts (4 tests) 245ms\n   ✓ login > should return Ok with user on valid credentials\n   ✓ login > should return Err on invalid credentials\n   ✓ login > should return Err when user not found\n   ✓ login > should handle network errors gracefully\n\n Test Files  1 passed (1)\n      Tests  4 passed (4)\n   Start at  10:00:45\n   Duration  1.23s",
+    "title": "Run login tests",
+    "metadata": {
+      "output": " ✓ src/auth/__tests__/login.test.ts (4 tests) 245ms\n   ✓ login > should return Ok with user on valid credentials\n   ✓ login > should return Err on invalid credentials\n   ✓ login > should return Err when user not found\n   ✓ login > should handle network errors gracefully\n\n Test Files  1 passed (1)\n      Tests  4 passed (4)\n   Start at  10:00:45\n   Duration  1.23s",
+      "exit": 0,
+      "description": "Run login tests"
+    },
+    "time": {
+      "start": 1700000050000,
+      "end": 1700000051230
+    }
+  }
+}
