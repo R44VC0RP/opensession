@@ -656,6 +656,7 @@ function MessageGroup({
   hideSubagents: boolean;
   onSessionSelect?: (sessionId: string, partId?: string) => void;
 }) {
+  const [showRaw, setShowRaw] = useState(false);
   // Filter parts based on subagent toggle
   const filterPart = (p: Part): boolean => {
     if (p.type === "snapshot" || p.type === "patch" || p.type === "step-finish")
@@ -703,8 +704,25 @@ function MessageGroup({
             </div>
           )}
         </div>
+        <button
+          className={`raw-toggle ${showRaw ? "active" : ""}`}
+          onClick={() => setShowRaw(!showRaw)}
+          title="Toggle raw data"
+        >
+          <svg viewBox="0 0 24 24" width="14" height="14">
+            <path
+              fill="currentColor"
+              d="M12.89 3L14.85 3.4L11.11 21L9.15 20.6L12.89 3M19.59 12L16 8.41V5.58L22.42 12L16 18.41V15.58L19.59 12M1.58 12L8 5.58V8.41L4.41 12L8 15.58V18.41L1.58 12Z"
+            />
+          </svg>
+        </button>
       </div>
 
+      {showRaw && (
+        <div className="raw-data">
+          <pre>{JSON.stringify({ ...msg, parts }, null, 2)}</pre>
+        </div>
+      )}
       {filteredParts.map((part, i) => (
         <PartRow
           key={`${msg.id}-${i}`}
