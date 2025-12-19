@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryState, useQueryStates, parseAsString, parseAsBoolean } from "nuqs";
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef, Suspense } from "react";
 
 interface Project {
   id: string;
@@ -27,12 +27,13 @@ interface Part {
   sessionID?: string;
   state?: {
     status?: string;
-    input?: any;
+    input?: Record<string, unknown>;
     output?: string;
     error?: string;
     title?: string;
     metadata?: {
       summary?: Part[];
+      exit?: number;
     };
   };
 }
@@ -43,6 +44,13 @@ interface Message {
   providerID?: string;
   modelID?: string;
   path?: { cwd?: string };
+  cost?: number;
+  tokens?: {
+    input?: number;
+    output?: number;
+    reasoning?: number;
+    cache?: { read?: number; write?: number };
+  };
 }
 
 interface SearchResult {
@@ -74,6 +82,14 @@ function getProjectName(p: Project) {
 }
 
 export default function Home() {
+  return (
+    <Suspense fallback={<div className="app"><div className="loading">Loading...</div></div>}>
+      <HomeContent />
+    </Suspense>
+  );
+}
+
+function HomeContent() {
   const [projectId, setProjectId] = useQueryState("project", parseAsString);
   const [search, setSearch] = useQueryState("q", parseAsString);
   // Hide subagents mode: "none" | "list" | "messages" | "both"
@@ -671,6 +687,21 @@ function MessageGroup({
       <div className="message-header">
         <div className="message-meta">
           <span className="message-id">{msg.id}</span>
+          {msg.tokens && (
+            <div className="token-badge">
+              <span className="in">↑ {(msg.tokens.input || 0).toLocaleString()}</span>
+              <span className="out">↓ {(msg.tokens.output || 0).toLocaleString()}</span>
+              {msg.tokens.reasoning ? (
+                <span className="reasoning">💭 {msg.tokens.reasoning.toLocaleString()}</span>
+              ) : null}
+              {msg.tokens.cache?.read ? (
+                <span className="cache">⚡ {msg.tokens.cache.read.toLocaleString()}</span>
+              ) : null}
+              {msg.cost ? (
+                <span className="cost">${msg.cost.toFixed(4)}</span>
+              ) : null}
+            </div>
+          )}
         </div>
       </div>
 
@@ -744,20 +775,21 @@ function PartRow({
   }
 
   if (part.type === "tool") {
-    const input = part.state?.input || {};
+    const input = (part.state?.input as Record<string, unknown>) || {};
     const output = part.state?.output || part.state?.error || "";
     const target =
-      input.filePath ||
-      input.path ||
-      input.pattern ||
-      input.url ||
-      input.description ||
+      (input.filePath as string) ||
+      (input.path as string) ||
+      (input.pattern as string) ||
+      (input.url as string) ||
+      (input.description as string) ||
       "";
 
     // Handle task (subagent) tool
     if (part.tool === "task" && input.subagent_type) {
       const summary = part.state?.metadata?.summary || [];
       const hasSubContent = summary.length > 0;
+      const toolCount = summary.filter((p: Part) => p.type === "tool").length;
 
       const inputSessionID = (part.state?.input as any)?.sessionID;
       const metadataSessionID = (part.state?.metadata as any)?.sessionId;
@@ -779,7 +811,6 @@ function PartRow({
       }
 
       const showJumpButton = sessionID && sessionID !== currentSessionId;
-
       return (
         <div
           id={`part-${part.id}`}
@@ -795,10 +826,17 @@ function PartRow({
               className={`subagent-header ${hasSubContent ? "expandable" : ""}`}
               onClick={() => hasSubContent && setExpanded(!expanded)}
             >
-              <span className="subagent-type">{input.subagent_type}</span>
-              <span className="subagent-title">
-                {input.description || part.state?.title}
+              <span className="subagent-type">
+                {input.subagent_type as string}
               </span>
+              <span className="subagent-title">
+                {(input.description as string) || part.state?.title}
+              </span>
+              {toolCount > 0 && (
+                <div className="tool-output-badge">
+                  <span className="lines">{toolCount} {toolCount === 1 ? "tool" : "tools"}</span>
+                </div>
+              )}
               {hasSubContent && (
                 <span className="expand-icon">{expanded ? "−" : "+"}</span>
               )}
@@ -872,6 +910,7 @@ function PartRow({
     }
 
     if (part.tool === "todowrite" && input.todos) {
+      const todos = input.todos as { status: string; content: string }[];
       return (
         <div
           id={`part-${part.id}`}
@@ -885,9 +924,14 @@ function PartRow({
           <div className="part-content">
             <div className="tool-title">
               <span className="name">Plan</span>
+              {todos.length > 0 && (
+                <div className="tool-output-badge">
+                  <span className="lines">{todos.length} {todos.length === 1 ? "item" : "items"}</span>
+                </div>
+              )}
             </div>
             <ul className="todos">
-              {input.todos.map((t: any, i: number) => (
+              {todos.map((t, i) => (
                 <li key={i} data-status={t.status}>
                   <span />
                   {t.content}
@@ -900,6 +944,8 @@ function PartRow({
     }
 
     if (part.tool === "bash") {
+      const lineCount = output ? output.split("\n").length : 0;
+      const exitCode = part.state?.metadata?.exit;
       return (
         <div
           id={`part-${part.id}`}
@@ -913,13 +959,23 @@ function PartRow({
           <div className="part-content">
             <div className="tool-title">
               <span className="name">bash</span>
-              {input.description && (
+              {typeof input.description === "string" && (
                 <span className="target">{input.description}</span>
+              )}
+              {(lineCount > 0 || (exitCode !== undefined && exitCode !== 0)) && (
+                <div className="tool-output-badge">
+                  {lineCount > 0 && (
+                    <span className="lines">{lineCount} {lineCount === 1 ? "line" : "lines"}</span>
+                  )}
+                  {exitCode !== undefined && exitCode !== 0 && (
+                    <span className="exit-code">exit {exitCode}</span>
+                  )}
+                </div>
               )}
             </div>
             <div className="message-terminal">
               <div className="terminal-header">
-                <span>{input.command?.slice(0, 100)}</span>
+                <span>{(input.command as string)?.slice(0, 100)}</span>
               </div>
               <div
                 className={`terminal-content ${part.state?.status === "error" ? "error" : ""}`}
@@ -932,6 +988,19 @@ function PartRow({
       );
     }
 
+    const lineCount = output ? output.split("\n").length : 0;
+    // Contextual label based on tool type
+    const getBadgeLabel = () => {
+      if (lineCount === 0) return null;
+      if (part.tool === "glob") {
+        return `${lineCount} ${lineCount === 1 ? "file" : "files"}`;
+      }
+      if (part.tool === "grep") {
+        return `${lineCount} ${lineCount === 1 ? "match" : "matches"}`;
+      }
+      return `${lineCount} ${lineCount === 1 ? "line" : "lines"}`;
+    };
+    const badgeLabel = getBadgeLabel();
     return (
       <div
         id={`part-${part.id}`}
@@ -946,6 +1015,11 @@ function PartRow({
           <div className="tool-title">
             <span className="name">{part.tool}</span>
             {target && <span className="target">{target}</span>}
+            {badgeLabel && (
+              <div className="tool-output-badge">
+                <span className="lines">{badgeLabel}</span>
+              </div>
+            )}
           </div>
           {output && (
             <details>
